@@ -1,0 +1,119 @@
+{
+  "name": "Volunteer Lookup",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1e20f355-f034-47ad-977f-2e33b2017dad",
+      "name": "When chat message received",
+      "webhookId": "c3899e87-c1e6-4429-bdc2-8483c932d20e"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a helpful assistant\n\n## column headings\n-ID\n-Full Name\n-First Name\n-Last Name\t\n-Phone\t\n-Email\t\n-Events\n-Manager\t\n-Active"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "f3434c03-f3a4-4ebd-a095-7aa047fd2eea",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-20250514",
+          "cachedResultName": "Claude 4 Sonnet"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "7251e212-a067-4f88-824c-5a97df788d4e",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "qo4sKUlfjDrWDDdl",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://gracefadiyimu.app.n8n.cloud/mcp/d5501ba3-7a36-45b0-ab5d-7c761dc2fc3b"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        208
+      ],
+      "id": "e01e120d-7a98-4b0e-8cd9-df57ed8f063f",
+      "name": "MCP Client"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ef96bd3a-d86a-48fb-92e1-d605273c0c7b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "035ad6dcb94bf1cd0bdf27c5ce33f677c661403b2e3812dbc2c8d45e596415ab"
+  },
+  "id": "38YHRDVFZuJcSsqs",
+  "tags": []
+}

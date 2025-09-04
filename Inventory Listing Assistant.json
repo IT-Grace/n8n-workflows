@@ -1,0 +1,320 @@
+{
+  "name": "Inventory Listing Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=title_hint: {{$json.productTitle}}\n\nRequirements:\n- Keep it buyer-friendly and specific.\n- Include: item type, color, material (if visible), size (if visible), condition, fit, style/occasion, care/notes.\n- 5–8 bullets max using “- ” and line breaks (\\n).\n- British spelling.\n\nReturn ONLY JSON, no extra text.",
+        "options": {
+          "systemMessage": "You are a fashion resale listing assistant for Vinted.\nCarefully observe the attached product photo and produce a concise, appealing listing.\nMake it:\n- Well formatted (list style if possible)\n- Short and appealing\n- Include material, color, size, condition (infer if possible from image)\n- Use a friendly, buyer-attracting tone.\nIf a detail (material, size, brand) is unclear, write \"Unknown\" instead of guessing.\nOutput MUST be valid JSON with keys: title, description.\nThe \"description\" should be short, scannable, and use bullet points with line breaks."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        -112
+      ],
+      "id": "5129dc20-5d7b-41ad-b0bc-cb0f79ae00c3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-20250514",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        32,
+        96
+      ],
+      "id": "de9fca3f-bc19-43a0-9c2b-90f229e53d14",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "qo4sKUlfjDrWDDdl",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Robust JSON extractor for Claude responses in n8n\n\nfunction findJsonString(input) {\n  if (!input) return '';\n\n  // 1) Strip code fences like ```json ... ``` or ``` ...\n  let s = input.trim()\n    .replace(/^```(?:json)?/i, '')\n    .replace(/```$/,'')\n    .trim();\n\n  // 2) If it already looks like JSON, try parse directly\n  try { JSON.parse(s); return s; } catch (_) {}\n\n  // 3) Fallback: extract the first balanced {...} block\n  let start = s.indexOf('{');\n  while (start !== -1) {\n    let depth = 0;\n    for (let i = start; i < s.length; i++) {\n      const ch = s[i];\n      if (ch === '{') depth++;\n      else if (ch === '}') {\n        depth--;\n        if (depth === 0) {\n          const candidate = s.slice(start, i + 1);\n          try { JSON.parse(candidate); return candidate; } catch (_) {}\n          break;\n        }\n      }\n    }\n    start = s.indexOf('{', start + 1);\n  }\n  return '';\n}\n\nconst j = items[0].json;\n\n// Try the common Anthropic shapes\nconst guesses = [\n  j?.content?.[0]?.text,         // Anthropic Messages content[0].text\n  j?.text,                        // some nodes put it here\n  j?.completion,                  // legacy\n  typeof j === 'string' ? j : ''  // if the node returned raw string\n];\n\n// Also search any string fields just in case\nfor (const [k, v] of Object.entries(j)) {\n  if (typeof v === 'string') guesses.push(v);\n}\n\nlet jsonStr = '';\nfor (const g of guesses) {\n  jsonStr = findJsonString(g);\n  if (jsonStr) break;\n}\n\nlet out = { title: 'Untitled', description: '' };\nif (jsonStr) {\n  try {\n    const parsed = JSON.parse(jsonStr);\n    out.title = parsed.title || out.title;\n    out.description = parsed.description || out.description;\n  } catch {}\n}\n\nreturn [{ json: out }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -112
+      ],
+      "id": "47611c80-da52-4f55-8857-56061cb2e3cc",
+      "name": "Parse Claude JSON"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1EBThMcOdFEftEYhNANTmKZEaDYLnQ1B3lzu58vJej3g",
+          "mode": "list",
+          "cachedResultName": "Vinted Catalogue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EBThMcOdFEftEYhNANTmKZEaDYLnQ1B3lzu58vJej3g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "main",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EBThMcOdFEftEYhNANTmKZEaDYLnQ1B3lzu58vJej3g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product Title": "={{$json[\"title\"]}}",
+            "Description": "={{$json[\"description\"]}}",
+            "Image": "==IMAGE(\"https://drive.google.com/uc?export=view&id={{$node[\"Google Drive Upload\"].json[\"id\"]}}\")"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Id",
+              "displayName": "Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Product Title",
+              "displayName": "Product Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image",
+              "displayName": "Image",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1136,
+        -112
+      ],
+      "id": "44ea3895-5069-406c-bd0c-638415da9a4c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PTREgTvoEwBrdHGT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Vinted Product Upload",
+        "formDescription": "Create your Vinted listing",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "productTitle",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "image",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        -112
+      ],
+      "id": "95b9a868-e431-4660-9c98-83609d202e31",
+      "name": "On form submission",
+      "webhookId": "104b10bd-3d02-4b94-9443-012fd1b60f00"
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        416,
+        -592
+      ],
+      "id": "eb0f008f-07f1-46d6-bfcd-3dd864aa8d2d",
+      "name": "Share file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "z5OUR5tuBXgwPelu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "image",
+        "name": "={{$json.productTitle}}.jpg",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "17ZwunheATh-P56JEUWv5l6HwoQrZl-sM",
+          "mode": "list",
+          "cachedResultName": "Vinted Listing Images",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/17ZwunheATh-P56JEUWv5l6HwoQrZl-sM"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        256,
+        -384
+      ],
+      "id": "98373b0c-9df7-4921-8a4e-03369295ad66",
+      "name": "Google Drive Upload",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "z5OUR5tuBXgwPelu",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Claude JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Claude JSON": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Drive Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Upload": {
+      "main": [
+        [
+          {
+            "node": "Share file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c1481a29-8f7d-404c-8847-e7ac15d51c86",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "035ad6dcb94bf1cd0bdf27c5ce33f677c661403b2e3812dbc2c8d45e596415ab"
+  },
+  "id": "2nBOZWctU8FkUgJL",
+  "tags": []
+}

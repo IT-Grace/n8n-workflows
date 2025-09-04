@@ -1,0 +1,129 @@
+{
+  "name": "row-lookup",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query_column"
+            },
+            {
+              "name": "query_value"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "676f3475-8747-461e-a247-664d89775b02",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Om9p6EelMYx3MGc9xn87Sf6PxH7MDGdw7y5Up2W4K7k",
+          "mode": "list",
+          "cachedResultName": "volunteer-index-full",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Om9p6EelMYx3MGc9xn87Sf6PxH7MDGdw7y5Up2W4K7k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 616791761,
+          "mode": "list",
+          "cachedResultName": "Volunteer-Index-Full",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Om9p6EelMYx3MGc9xn87Sf6PxH7MDGdw7y5Up2W4K7k/edit#gid=616791761"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "5dc4ce87-56ba-41f4-8c52-466bacecb5c9",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "PTREgTvoEwBrdHGT",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f825ff74-215a-408d-a1aa-39b54226ff09",
+              "leftValue": "={{ $('When Executed by Another Workflow').item.json.query_value }}",
+              "rightValue": "={{ $json[$('When Executed by Another Workflow').item.json.query_column] }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "f1271f1d-66d7-4c61-9cee-7fbb8c68ff15",
+      "name": "Filter"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7d21b899-0bbb-4977-9f55-3c73f3684744",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "035ad6dcb94bf1cd0bdf27c5ce33f677c661403b2e3812dbc2c8d45e596415ab"
+  },
+  "id": "98CZeXpZ6MFWpEfh",
+  "tags": []
+}
